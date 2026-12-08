@@ -326,6 +326,22 @@ Used for both `likelihood` and `impact` on a Risk.
 - `monitor`
 - `reject`
 
+### `technology_category`
+
+- `core_system` — ERP, CRM, and similar
+- `web`
+- `ecommerce`
+- `ai`
+- `infrastructure` — cloud provider (Azure, AWS, Google Cloud, etc.)
+
+### `technology_info_status`
+
+Deliberately smaller than `insight_status`: a Technology System row is either an unconfirmed
+MATILDA suggestion or confirmed — there is no disputed/superseded state to track here.
+
+- `suggested`
+- `verified`
+
 ## Account
 
 Represents the customer organisation and root of the living model.
@@ -865,6 +881,37 @@ shown with a reason wherever the computed status would otherwise appear.
 | `domain` | enum | Yes | Unique together with `account_id` |
 | `status_override` | enum | Yes | Domain status |
 | `status_override_reason` | text | Yes | Required — an override without a reason is not allowed |
+
+## Technology System
+
+Customer Intelligence's Technology tab (`customer-intelligence.md` §5.5): a structured
+inventory of the customer's key systems and infrastructure. Deliberately not an Insight — a
+system has a fixed shape (category, name, partner, comment), not a free-text statement, so a
+dedicated entity is clearer than overloading `Insight.statement` with semi-structured text.
+
+| Field | Type | Required | Validation / meaning |
+|---|---|---:|---|
+| `id` | UUID | Yes | Primary key |
+| `account_id` | UUID/FK | Yes | Parent Account |
+| `category` | enum | Yes | `technology_category` |
+| `name` | text | Yes | System or platform name, e.g. "SAP S/4HANA", "Azure" |
+| `managed_internally` | boolean | Yes | Default `false` |
+| `partner_name` | text | No | Set only when not managed internally |
+| `comment` | text | No | |
+| `status` | enum | Yes | `technology_info_status`, default `verified` |
+| `origin_type` | enum | Yes | Shared `origin_type` enum, default `human` |
+| `rationale` | text | No | "Why MATILDA suggests this"; only meaningful while `suggested` |
+| `verified_by` | user reference | No | Set when a `suggested` row is verified |
+| `verified_at` | datetime | No | Set when a `suggested` row is verified |
+| common audit fields | — | Yes | As above |
+
+### Rules
+
+- A row created directly by a human starts `verified`/`human` — there is nothing to confirm.
+- A row created as a MATILDA suggestion starts `suggested`/`matilda_suggestion` and must carry a
+  `rationale`. It is never silently treated as confirmed.
+- Verifying a `suggested` row (with or without first correcting its fields) sets `verified_by`
+  and `verified_at` — the same "Accept" / "Edit & Accept" pattern used for Insight review.
 
 ## Material change history
 

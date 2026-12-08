@@ -44,6 +44,7 @@ async function main() {
   await prisma.source.deleteMany();
   await prisma.agentRun.deleteMany();
   await prisma.accountReview.deleteMany();
+  await prisma.technologySystem.deleteMany();
   await prisma.account.deleteMany();
 
   const account = await prisma.account.create({
@@ -776,6 +777,58 @@ async function main() {
       { briefId: brief.id, insightId: ambitionInsight.id },
       { briefId: brief.id, insightId: platformObservation.id },
       { briefId: brief.id, insightId: cdoInsight.id },
+    ],
+  });
+
+  // --- Technology profile (Customer Intelligence "Technology" tab) ---
+  // AI is deliberately left empty: Nordic Horizon Group's AI ambitions are
+  // still exploratory (see the data platform Initiative), so there is
+  // genuinely nothing confirmed yet to list — an honest gap, not an
+  // oversight (CLAUDE.md "Expose uncertainty").
+
+  await prisma.technologySystem.createMany({
+    data: [
+      {
+        accountId: account.id,
+        category: "CORE_SYSTEM",
+        name: "SAP S/4HANA",
+        managedInternally: false,
+        partnerName: "Deloitte",
+        comment: "Finance and procurement backbone across group entities.",
+        status: "VERIFIED",
+        originType: "HUMAN",
+      },
+      {
+        accountId: account.id,
+        category: "WEB",
+        name: "Adobe Experience Manager",
+        managedInternally: true,
+        comment: "Corporate website and content, run by the in-house digital team.",
+        status: "VERIFIED",
+        originType: "HUMAN",
+      },
+      {
+        accountId: account.id,
+        category: "ECOMMERCE",
+        name: "Salesforce Commerce Cloud",
+        managedInternally: false,
+        partnerName: "Globant",
+        comment: "B2B webshop for the Nordic markets, live since 2022.",
+        status: "VERIFIED",
+        originType: "HUMAN",
+      },
+      {
+        accountId: account.id,
+        category: "INFRASTRUCTURE",
+        name: "Microsoft Azure",
+        managedInternally: false,
+        partnerName: "Microsoft",
+        comment: null,
+        status: "SUGGESTED",
+        originType: "MATILDA_SUGGESTION",
+        rationale:
+          "Inferred from public job postings naming Azure and Microsoft 365 skills, and the group's existing Microsoft-centric IT estate. Not yet confirmed directly with the customer.",
+      },
     ],
   });
 

@@ -155,6 +155,19 @@ enum OriginType {
   SYSTEM
 }
 
+enum TechnologyCategory {
+  CORE_SYSTEM
+  WEB
+  ECOMMERCE
+  AI
+  INFRASTRUCTURE
+}
+
+enum TechnologyInfoStatus {
+  SUGGESTED
+  VERIFIED
+}
+
 enum SourceSupportType {
   SUPPORTS
   CHALLENGES
@@ -293,6 +306,7 @@ model Account {
   agentRuns       AgentRun[]
   briefs          IntelligenceBrief[]
   domainOverrides AccountDomainOverride[]
+  technologySystems TechnologySystem[]
 }
 
 model Insight {
@@ -838,4 +852,30 @@ model AccountDomainOverride {
   updatedAt DateTime @updatedAt
 
   @@id([accountId, domain])
+}
+
+// Customer Intelligence "Technology" tab (docs/customer-intelligence.md
+// "Technology profile"): a structured inventory of key systems and
+// infrastructure, distinct from free-text Insights because it is a simple
+// table (category, system, partner/internal, comment), not a statement that
+// belongs in the change queue. `status`/`originType` follow the same
+// suggested-vs-verified pattern as Insight, so a MATILDA-suggested row
+// (e.g. an inferred cloud provider) is never silently treated as confirmed.
+model TechnologySystem {
+  id                String               @id @default(uuid())
+  accountId         String
+  account           Account              @relation(fields: [accountId], references: [id])
+  category          TechnologyCategory
+  name              String
+  managedInternally Boolean              @default(false)
+  partnerName       String?
+  comment           String?
+  status            TechnologyInfoStatus @default(VERIFIED)
+  originType        OriginType           @default(HUMAN)
+  rationale         String? // why MATILDA suggests this; only meaningful while SUGGESTED
+  verifiedBy        String?
+  verifiedAt        DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }

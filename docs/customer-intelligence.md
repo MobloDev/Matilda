@@ -8,8 +8,8 @@
 
 ## 0. Instructions for Claude
 
-- Build **V1 as described here**: four sub-pages, six intelligence domains, one review queue. Do not add the extended domain model (8+ domains, maturity scoring, intelligence graphs) unless asked.
-- Reuse the core domain objects: **Account, Source, Insight, Knowledge Gap**. Only the supporting objects defined in section 7 may be added. Do not invent new domain objects.
+- Build **V1 as described here**: five sub-pages, seven intelligence domains, one review queue. Do not add the extended domain model (8+ domains, maturity scoring, intelligence graphs) unless asked.
+- Reuse the core domain objects: **Account, Source, Insight, Knowledge Gap**. Only the supporting objects defined in section 7 may be added — this now includes `TechnologySystem` (§5.5, §7.3), a structured systems/infrastructure inventory that is deliberately not an Insight (fixed shape, not a free-text statement). Do not invent new domain objects.
 - Keep the distinction **Fact ≠ Observation ≠ Hypothesis ≠ AI Inference** visible everywhere an Insight is shown.
 - **AI suggests, humans decide.** Agent output always starts as `needs_validation`, never as `validated`.
 - Every Insight must link to at least one Source, unless it is explicitly a user Observation or a Hypothesis.
@@ -73,7 +73,7 @@ Source  ──►  Suggested Insight  ──►  Human review  ──►  Valida
 
 ## 3. Module structure (V1)
 
-Customer Intelligence has four sub-pages:
+Customer Intelligence has five sub-pages:
 
 ```text
 CUSTOMER INTELLIGENCE
@@ -85,6 +85,8 @@ CUSTOMER INTELLIGENCE
                     Documents · URLs · Meetings · Notes
 4. KNOWLEDGE GAPS   What don't we know?
                     Questions · Importance · Owner · Status
+5. TECHNOLOGY       What does the customer run today?
+                    Core systems · Web · Ecommerce · AI · Infrastructure
 ```
 
 A **Review queue** (agent suggestions awaiting decision) is shown as a panel on Overview and as a filter on Insights. It is not a separate page.
@@ -250,6 +252,37 @@ After adding: status goes `pending → analysing → analysed`, and the user is 
 
 ---
 
+### 5.5 Technology
+
+**Purpose:** A structured inventory of the customer's key systems and infrastructure — a simple
+table, not a set of free-text Insights, because "what system runs Finance" is a fact with a
+fixed shape (system, partner, comment), not a statement that belongs in the Insight change queue.
+
+**Key Systems table** (one combined table, not four separate ones) — columns: Category ·
+System · Partner / Internal · Comment · Status. Four categories: Core systems (ERP, CRM, etc.),
+Web, Ecommerce, AI.
+
+**Infrastructure** (cloud providers — Azure, AWS, Google Cloud, etc.) is shown as its own
+section below the table rather than a fifth category row, since there is usually only one or
+two entries, not a list to browse.
+
+**Status, per row:** `suggested` (MATILDA's guess, not yet confirmed) or `verified` (a human has
+confirmed it). This applies to every row, Infrastructure included — not just infrastructure —
+so the same rule holds everywhere: a MATILDA suggestion is never silently treated as confirmed.
+
+**Verifying a suggested row:** either **Verify** (it's already correct, just confirm it) or
+**Edit & Verify** (correct it first, then confirm) — the same two-step pattern as Insight review
+in §5.2. A suggested row must carry a short rationale ("why MATILDA suggests this"), per
+`CLAUDE.md`'s rule that AI recommendations must show what/why/evidence/missing.
+
+**V1 scope:** MATILDA cannot actually research a real customer in this prototype (no real
+company exists to search). One illustrative MATILDA-suggested Infrastructure row is seeded
+(see §12); there is no live "find infrastructure" agent job yet — adding one later would reuse
+the Intelligence Agent pattern in §6, writing `TechnologySystem` rows the same way it writes
+Insights today.
+
+---
+
 ## 6. The Intelligence Agent
 
 ### 6.1 What the agent does
@@ -354,6 +387,11 @@ type GapStatus = 'open' | 'investigating' | 'answered' | 'closed_unanswerable';
 type DomainStatus = 'strong' | 'partial' | 'limited' | 'stale';
 type PlanElementType = 'goal' | 'initiative' | 'assumption' | 'risk' | 'relationship' | 'opportunity';
 type AgentJob = 'analyse_source' | 'monitor' | 'detect_change' | 'suggest_gaps' | 'write_brief';
+
+// Technology tab (§5.5) — deliberately smaller than InsightStatus: a system
+// either hasn't been confirmed yet, or has.
+type TechnologyCategory = 'core_system' | 'web' | 'ecommerce' | 'ai' | 'infrastructure';
+type TechnologyInfoStatus = 'suggested' | 'verified';
 ```
 
 ### 7.3 Entities
@@ -456,6 +494,23 @@ interface KnowledgeGap {
   actionIds: string[];
   createdAt: string;
   createdBy: string;
+}
+
+interface TechnologySystem {   // Technology tab (§5.5) — one row per system or infra provider
+  id: string;
+  accountId: string;
+  category: TechnologyCategory;
+  name: string;                // "SAP S/4HANA", "Azure"
+  managedInternally: boolean;
+  partnerName?: string;        // unset when managedInternally
+  comment?: string;
+  status: TechnologyInfoStatus;
+  origin: Origin;              // reuses the shared Origin enum, not a new one
+  rationale?: string;          // "why MATILDA suggests this"; only meaningful while 'suggested'
+  verifiedBy?: string;
+  verifiedAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 interface PlanReference {      // link to Account Plan elements; no plan content copied here

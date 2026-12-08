@@ -160,6 +160,28 @@ export function DateField({
   );
 }
 
+export function CheckboxField({
+  name,
+  label,
+  defaultChecked,
+}: {
+  name: string;
+  label: string;
+  defaultChecked?: boolean;
+}) {
+  return (
+    <label className="flex items-center gap-2 text-xs text-ink/70">
+      <input
+        type="checkbox"
+        name={name}
+        defaultChecked={defaultChecked}
+        className="h-3.5 w-3.5"
+      />
+      {label}
+    </label>
+  );
+}
+
 export function SelectField({
   name,
   label,
