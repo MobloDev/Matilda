@@ -262,14 +262,6 @@ enum AgentRunStatus {
   FAILED
 }
 
-// Computed on read from Insights/Gaps, not normally stored — see
-// AccountDomainOverride for the one piece that IS persisted (a human override).
-enum DomainStatus {
-  STRONG
-  PARTIAL
-  LIMITED
-  STALE
-}
 
 // --- Core entities (docs/data-model.md sections 8-20) ---
 
@@ -305,7 +297,6 @@ model Account {
   growthAreas     GrowthArea[]
   agentRuns       AgentRun[]
   briefs          IntelligenceBrief[]
-  domainOverrides AccountDomainOverride[]
   technologySystems TechnologySystem[]
 }
 
@@ -841,19 +832,6 @@ model IntelligenceBriefInsight {
 
 // A human's explicit override of a domain's computed status (data-model.md
 // "Account Domain Override"). The computed status itself is never stored.
-model AccountDomainOverride {
-  accountId            String
-  account              Account            @relation(fields: [accountId], references: [id])
-  domain               IntelligenceDomain
-  statusOverride       DomainStatus
-  statusOverrideReason String
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@id([accountId, domain])
-}
-
 // Customer Intelligence "Technology" tab (docs/customer-intelligence.md
 // "Technology profile"): a structured inventory of key systems and
 // infrastructure, distinct from free-text Insights because it is a simple

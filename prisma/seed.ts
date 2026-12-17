@@ -36,7 +36,6 @@ async function main() {
   await prisma.relationship.deleteMany();
   await prisma.intelligenceBriefInsight.deleteMany();
   await prisma.intelligenceBrief.deleteMany();
-  await prisma.accountDomainOverride.deleteMany();
   await prisma.insightSource.deleteMany();
   await prisma.sourceExcerpt.deleteMany();
   await prisma.sourceDomain.deleteMany();

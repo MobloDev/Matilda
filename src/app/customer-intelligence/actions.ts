@@ -11,10 +11,9 @@ import { prisma } from "@/lib/prisma";
 function revalidateAccountPages() {
   revalidatePath("/");
   revalidatePath("/account-plan");
-  revalidatePath("/customer-intelligence");
   revalidatePath("/customer-intelligence/insights");
   revalidatePath("/customer-intelligence/sources");
-  revalidatePath("/customer-intelligence/knowledge-gaps");
+  revalidatePath("/customer-intelligence/technology");
 }
 
 // --- Run agent (mocked) ---
@@ -186,7 +185,9 @@ export async function runAgent() {
   }
 
   revalidateAccountPages();
-  redirect(`/customer-intelligence?ranAgent=${encodeURIComponent(message)}`);
+  redirect(
+    `/customer-intelligence/insights?ranAgent=${encodeURIComponent(message)}`,
+  );
 }
 
 // --- Insight review (Accept / Edit & Accept / Reject) ---

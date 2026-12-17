@@ -28,8 +28,8 @@ cleanly by an existing entity — an Assumption is not an open question (`Knowle
 a Risk is not customer knowledge (`Insight`), and a Growth Area can exist, and be
 rejected, without ever becoming coordinated work (`Initiative`).
 
-The Customer Intelligence module (`customer-intelligence.md`) adds three further supporting
-entities — **Agent Run**, **Intelligence Brief**, and **Account Domain Override** — plus new
+The Customer Intelligence module (`customer-intelligence.md`) adds further supporting
+entities — **Agent Run**, **Intelligence Brief**, and **Technology System** — plus new
 fields and join tables on `Source`, `Insight`, and `Knowledge Gap`. These are supporting
 objects, not additional core entities, in the same sense `InsightSource` and
 `OpportunityQualification` already are.
@@ -290,16 +290,6 @@ Only set on agent-originated Insights or Knowledge Gaps.
 - `completed`
 - `failed`
 
-### `domain_status`
-
-Computed, not normally stored (see "Domain status" under Insight below) — only a human
-`status_override` is persisted.
-
-- `strong`
-- `partial`
-- `limited`
-- `stale`
-
 ### `review_status`
 
 - `draft`
@@ -406,15 +396,6 @@ Represents one discrete claim or piece of knowledge about an Account.
 | `affects_account_plan` | boolean | Yes | Default false; flags the Insight for attention even before a formal Goal/Initiative/Opportunity link exists |
 | `agent_run_id` | UUID/FK | No | The Agent Run that produced this Insight, if any |
 | common audit fields | — | Yes | As above |
-
-### Domain status
-
-Each Intelligence Domain has a status (`strong` / `partial` / `limited` / `stale`) shown on
-the Customer Intelligence Overview. It is **computed on read** from the Account's Insights and
-Knowledge Gaps in that domain (see `customer-intelligence.md` §4 for the exact heuristic), not
-stored — storing it would create a second value that could drift from the Insights it
-summarises. A human may record an explicit override (`AccountDomainOverride` below); the
-override, and only the override, is persisted.
 
 ### Rules
 
@@ -869,18 +850,6 @@ template over the current Insights, never a live model call.
 
 Many-to-many link table `intelligence_brief_insights` (`brief_id` + `insight_id`) — which
 Insights the brief's sentences are built on.
-
-## Account Domain Override
-
-A human's explicit override of a domain's computed status (`customer-intelligence.md` §4),
-shown with a reason wherever the computed status would otherwise appear.
-
-| Field | Type | Required | Validation / meaning |
-|---|---|---:|---|
-| `account_id` | UUID/FK | Yes | Parent Account |
-| `domain` | enum | Yes | Unique together with `account_id` |
-| `status_override` | enum | Yes | Domain status |
-| `status_override_reason` | text | Yes | Required — an override without a reason is not allowed |
 
 ## Technology System
 

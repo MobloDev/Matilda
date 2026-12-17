@@ -8,8 +8,8 @@
 
 ## 0. Instructions for Claude
 
-- Build **V1 as described here**: five sub-pages, seven intelligence domains, one review queue. Do not add the extended domain model (8+ domains, maturity scoring, intelligence graphs) unless asked.
-- Reuse the core domain objects: **Account, Source, Insight, Knowledge Gap**. Only the supporting objects defined in section 7 may be added — this now includes `TechnologySystem` (§5.5, §7.3), a structured systems/infrastructure inventory that is deliberately not an Insight (fixed shape, not a free-text statement). Do not invent new domain objects.
+- Build **V1 as described here**: three sub-pages, seven intelligence domains, one review queue. Do not add the extended domain model (8+ domains, maturity scoring, intelligence graphs) unless asked.
+- Reuse the core domain objects: **Account, Source, Insight, Knowledge Gap**. Only the supporting objects defined in section 7 may be added — this now includes `TechnologySystem` (§5.3, §7.3), a structured systems/infrastructure inventory that is deliberately not an Insight (fixed shape, not a free-text statement). Do not invent new domain objects.
 - Keep the distinction **Fact ≠ Observation ≠ Hypothesis ≠ AI Inference** visible everywhere an Insight is shown.
 - **AI suggests, humans decide.** Agent output always starts as `needs_validation`, never as `validated`.
 - Every Insight must link to at least one Source, unless it is explicitly a user Observation or a Hypothesis.
@@ -22,15 +22,16 @@
 
 Customer Intelligence is where MATILDA builds and maintains **NOVA's shared understanding of the customer**.
 
-It answers seven questions:
+It answers five questions:
 
 1. What do we know about the customer?
-2. What have we recently learned?
-3. What has changed?
-4. How certain are we?
-5. What do we not know?
-6. What does this mean for NOVA?
-7. Which parts of the Account Plan may be affected?
+2. How certain are we?
+3. What do we not know?
+4. What does this mean for NOVA?
+5. What does the customer run today (systems, infrastructure)?
+
+(Which parts of the Account Plan may be affected is answered by the Account Plan's own
+MATILDA change layer — `account-plan.md` §11 — not duplicated here.)
 
 ### Position in MATILDA
 
@@ -73,23 +74,25 @@ Source  ──►  Suggested Insight  ──►  Human review  ──►  Valida
 
 ## 3. Module structure (V1)
 
-Customer Intelligence has five sub-pages:
+Customer Intelligence has three sub-pages, plus an **Intelligence Brief** shown above the tab
+navigation on every one of them (not a page of its own — see "Intelligence Brief" below §5):
 
 ```text
 CUSTOMER INTELLIGENCE
 
-1. OVERVIEW         What do we understand? What changed? What is uncertain?
-2. INSIGHTS         What do we currently believe?
+1. INSIGHTS         What do we currently believe? What don't we know?
                     Facts · Observations · Hypotheses · AI Inferences
-3. SOURCES          Why do we believe it?
+                    + Knowledge Gaps (below the Insights list)
+2. SOURCES          Why do we believe it?
                     Documents · URLs · Meetings · Notes
-4. KNOWLEDGE GAPS   What don't we know?
-                    Questions · Importance · Owner · Status
-5. TECHNOLOGY       What does the customer run today?
+3. TECHNOLOGY       What does the customer run today?
                     Core systems · Web · Ecommerce · AI · Infrastructure
 ```
 
-A **Review queue** (agent suggestions awaiting decision) is shown as a panel on Overview and as a filter on Insights. It is not a separate page.
+There is no separate Overview page: a KAM should be able to see what matters — the brief, then
+the Insights needing review — within one or two clicks, not a third summary screen that just
+repeats Insights/Sources/Gaps data. A **Review queue** (agent suggestions awaiting decision) is
+a filter on Insights, not a separate panel.
 
 ---
 
@@ -110,56 +113,26 @@ separate classification.
 | `nova_customer` | NOVA & Customer | What NOVA delivers today, project history, proposals, satisfaction signals, internal knowledge | From internal sources | Important |
 | `partners_competition` | Partners & Competition | Technology/delivery partners, competitive position, incumbent vendors, alliances | Fairly high | Important |
 
-### Domain status
-
-Each domain has a computed status shown on Overview:
-
-| Status | Rule (prototype heuristic) |
-|---|---|
-| `strong` | ≥ 5 validated Insights, at least one Fact, no high-priority open Gap, newest validated Insight < 90 days |
-| `partial` | 2–4 validated Insights, or ≥ 1 high-priority open Gap |
-| `limited` | 0–1 validated Insights |
-| `stale` | Has Insights, but newest validated Insight > 180 days old |
-
-Users may override the computed status with a short reason (`statusOverride`, `statusOverrideReason`). Show that an override is active.
-
 ---
 
 ## 5. Sub-page specifications
 
-### 5.1 Overview
+### Intelligence Brief (shown above the tabs, on every page)
 
-**Purpose:** In 30 seconds, show how well NOVA understands the customer, what has changed and what needs attention.
+**Purpose:** In a few seconds, show MATILDA's current read on the customer — not a page, a
+constant strip at the top of the module so it's visible no matter which sub-page a KAM is on.
 
-**Content, top to bottom:**
+**Content:** AI-generated, labelled as AI Inference. 3–5 sentences: current understanding,
+most important recent changes, biggest uncertainty. Shows which Insights it's based on,
+`generatedAt`, and a "Regenerate" button.
 
-1. **Intelligence Brief** (AI-generated, labelled as AI Inference)
-   3–5 sentences: current understanding, most important recent changes, biggest uncertainty. Each sentence links to the Insights it builds on. Shows `generatedAt` and a "Regenerate" button.
+**Not included (deliberately removed from V1):** a per-domain status table, a "what changed"
+feed, and a "possible impact on Account Plan" panel. The first added a second, derivable value
+to keep in sync with the Insights it summarised; the other two duplicated what the Insights
+filters and the Account Plan's own change layer already show. Keep this module to one honest
+read of the customer, not a second reporting layer.
 
-2. **Domain status table**
-
-   | Domain | Status | Recent change | Open gaps | Last updated |
-   |---|---|---|---|---|
-   | Company & Business | Strong | → | 1 | 12 Nov |
-   | Strategy & Priorities | Strong | ↑ | 1 | 24 Nov |
-   | Organisation & Leadership | Partial | ↑ | 3 | 20 Nov |
-   | Technology & Digital Agenda | Partial | ↑↑ | 4 | 22 Nov |
-   | News & Key Changes | Strong | ↑ | 0 | 25 Nov |
-   | NOVA & Customer | Strong | → | 1 | 18 Nov |
-
-   "Recent change" = number of newly validated or changed Insights in the last 30 days (→ 0, ↑ 1–2, ↑↑ 3+). Clicking a row opens Insights filtered on the domain.
-
-3. **What changed** – the 5 most recent significant changes (new/changed/superseded Insights with `importance = high`), each with date, domain and Source.
-
-4. **Review queue** – count and top 3 agent suggestions awaiting review, with Accept / Edit / Reject inline.
-
-5. **Most important Knowledge Gaps** – top 3 open Gaps by importance, with owner.
-
-6. **Possible impact on Account Plan** – Insights flagged `affectsAccountPlan`, with which plan element may be affected (Goal, Initiative, Assumption, Risk). Action: "Open in Account Plan".
-
-**Must not contain:** revenue charts, pipeline, activity counts, CRM-style KPI cards.
-
-### 5.2 Insights
+### 5.1 Insights
 
 **Purpose:** The current, validated understanding of the customer, and the queue of suggestions.
 
@@ -194,7 +167,31 @@ Users may override the computed status with a short reason (`statusOverride`, `s
 
 **Add Insight manually:** statement, type, domain, confidence, optional Sources. A manual Insight of type `observation` or `hypothesis` may have zero Sources; `fact` requires at least one.
 
-### 5.3 Sources
+**"Run agent"** (the mocked Intelligence Agent, §6) lives at the top of this page, since running
+it is how new suggestions enter the review queue this page shows.
+
+#### Knowledge Gaps (shown below the Insights list)
+
+**Purpose:** Make explicit what NOVA does not know, and assign responsibility for finding out.
+Shown on this page, not a separate one — gaps and the Insights that might close them are the
+same underlying uncertainty, read from two angles.
+
+**Each Gap is an answerable question**, e.g. "Who owns the budget for the AI programme?", not "AI".
+
+**List columns:** Question · Domain · Importance · Owner · Due · Status · Linked Account Plan element
+
+**Statuses:** `open → investigating → answered` or `closed_unanswerable`
+
+**Answering a Gap:** the user selects or creates the Insight that answers it. The Gap becomes `answered` and links to the Insight.
+
+**Gap sources:**
+- Created manually
+- Suggested by the agent (e.g. domain with few Insights, contradictory Insights, Hypothesis with high importance)
+- Created from the Account Plan (Assumptions, Validation priorities)
+
+**Rule:** every `high`-importance Gap must have an owner. The Gap list flags violations inline.
+
+### 5.2 Sources
 
 **Purpose:** The evidence base. Where users add material and see what MATILDA has derived from it.
 
@@ -231,28 +228,7 @@ After adding: status goes `pending → analysing → analysed`, and the user is 
 - Reliability is set per Source (`high` / `medium` / `low`), defaulted by category (annual report = high, news article = medium, job posting = low).
 - Internal and direct-contact Sources are marked `internal` and must never be shown in customer-facing outputs.
 
-### 5.4 Knowledge Gaps
-
-**Purpose:** Make explicit what NOVA does not know, and assign responsibility for finding out.
-
-**Each Gap is an answerable question**, e.g. "Who owns the budget for the AI programme?", not "AI".
-
-**List columns:** Question · Domain · Importance · Owner · Due · Status · Linked Account Plan element
-
-**Statuses:** `open → investigating → answered` or `closed_unanswerable`
-
-**Answering a Gap:** the user selects or creates the Insight that answers it. The Gap becomes `answered` and links to the Insight.
-
-**Gap sources:**
-- Created manually
-- Suggested by the agent (e.g. domain with few Insights, contradictory Insights, Hypothesis with high importance)
-- Created from the Account Plan (Assumptions, Validation priorities)
-
-**Rule:** every `high`-importance Gap must have an owner. Overview flags violations.
-
----
-
-### 5.5 Technology
+### 5.3 Technology
 
 **Purpose:** A structured inventory of the customer's key systems and infrastructure — a simple
 table, not a set of free-text Insights, because "what system runs Finance" is a fact with a
@@ -272,7 +248,7 @@ so the same rule holds everywhere: a MATILDA suggestion is never silently treate
 
 **Verifying a suggested row:** either **Verify** (it's already correct, just confirm it) or
 **Edit & Verify** (correct it first, then confirm) — the same two-step pattern as Insight review
-in §5.2. A suggested row must carry a short rationale ("why MATILDA suggests this"), per
+in §5.1. A suggested row must carry a short rationale ("why MATILDA suggests this"), per
 `CLAUDE.md`'s rule that AI recommendations must show what/why/evidence/missing.
 
 **V1 scope:** MATILDA cannot actually research a real customer in this prototype (no real
@@ -290,10 +266,10 @@ Insights today.
 | Job | Trigger | Output |
 |---|---|---|
 | **Analyse source** | New Source added, or re-analyse | Summary, excerpts, suggested Insights |
-| **Monitor** | Scheduled (prototype: manual "Run agent") | New Sources from monitored URLs and news; suggested Insights |
+| **Monitor** | Scheduled (prototype: manual "Run agent" button, top of Insights) | New Sources from monitored URLs and news; suggested Insights |
 | **Detect change** | New suggestion contradicts or updates an existing validated Insight | Suggestion flagged as `update` or `contradiction`, linked to the existing Insight |
-| **Suggest gaps** | After analysis or domain status change | Suggested Knowledge Gaps |
-| **Write brief** | On request or after review | Intelligence Brief on Overview |
+| **Suggest gaps** | After analysis | Suggested Knowledge Gaps |
+| **Write brief** | On request or after review | Intelligence Brief, shown above the tabs on every Customer Intelligence page |
 | **Flag plan impact** | Suggestion relates to Goal/Initiative/Assumption/Risk | `affectsAccountPlan` + reference |
 
 ### 6.2 What the agent can collect automatically
@@ -320,16 +296,16 @@ V1 prototype: external sources mocked with seeded data; internal sources represe
 ### 7.1 Overview
 
 Core objects (shared with the rest of MATILDA): **Account, Source, Insight, KnowledgeGap**.
-Supporting objects for this module: **SourceExcerpt, InsightSource, DomainAssessment, AgentRun, IntelligenceBrief, PlanReference**.
+Supporting objects for this module: **SourceExcerpt, InsightSource, AgentRun, IntelligenceBrief, TechnologySystem, PlanReference**.
 
 ```mermaid
 erDiagram
     ACCOUNT ||--o{ SOURCE : has
     ACCOUNT ||--o{ INSIGHT : has
     ACCOUNT ||--o{ KNOWLEDGE_GAP : has
-    ACCOUNT ||--o{ DOMAIN_ASSESSMENT : has
     ACCOUNT ||--o{ INTELLIGENCE_BRIEF : has
     ACCOUNT ||--o{ AGENT_RUN : has
+    ACCOUNT ||--o{ TECHNOLOGY_SYSTEM : has
 
     SOURCE ||--o{ SOURCE_EXCERPT : contains
     SOURCE ||--o{ INSIGHT_SOURCE : supports
@@ -384,11 +360,10 @@ type Visibility = 'public' | 'internal';
 
 // Shared with the rest of MATILDA — see data-model.md "knowledge_gap_status".
 type GapStatus = 'open' | 'investigating' | 'answered' | 'closed_unanswerable';
-type DomainStatus = 'strong' | 'partial' | 'limited' | 'stale';
 type PlanElementType = 'goal' | 'initiative' | 'assumption' | 'risk' | 'relationship' | 'opportunity';
 type AgentJob = 'analyse_source' | 'monitor' | 'detect_change' | 'suggest_gaps' | 'write_brief';
 
-// Technology tab (§5.5) — deliberately smaller than InsightStatus: a system
+// Technology tab (§5.3) — deliberately smaller than InsightStatus: a system
 // either hasn't been confirmed yet, or has.
 type TechnologyCategory = 'core_system' | 'web' | 'ecommerce' | 'ai' | 'infrastructure';
 type TechnologyInfoStatus = 'suggested' | 'verified';
@@ -496,7 +471,7 @@ interface KnowledgeGap {
   createdBy: string;
 }
 
-interface TechnologySystem {   // Technology tab (§5.5) — one row per system or infra provider
+interface TechnologySystem {   // Technology tab (§5.3) — one row per system or infra provider
   id: string;
   accountId: string;
   category: TechnologyCategory;
@@ -520,18 +495,6 @@ interface PlanReference {      // link to Account Plan elements; no plan content
   planElementType: PlanElementType;
   planElementId: string;
   note?: string;               // "May require review of Goal 2"
-}
-
-interface DomainAssessment {   // one per account per domain
-  accountId: string;
-  domain: IntelligenceDomain;
-  computedStatus: DomainStatus;
-  statusOverride?: DomainStatus;
-  statusOverrideReason?: string;
-  validatedInsightCount: number;
-  openGapCount: number;
-  recentChangeCount: number;   // last 30 days
-  lastUpdatedAt?: string;
 }
 
 interface IntelligenceBrief {
@@ -564,8 +527,7 @@ interface AgentRun {
 5. `KnowledgeGap.importance = 'high'` and `accepted` ⇒ `ownerId` should be set (warn, do not block).
 6. `KnowledgeGap.status = 'answered'` ⇒ `answeredByInsightId` set.
 7. `Source.visibility = 'internal'` ⇒ never included in customer-facing exports.
-8. `DomainAssessment` is derived; recompute on every Insight/Gap change. Only override fields are stored by users.
-9. Account Plan content is never copied into this module; only `PlanReference` links.
+8. Account Plan content is never copied into this module; only `PlanReference` links.
 
 ### 7.5 Derived values
 
@@ -581,7 +543,7 @@ interface AgentRun {
 1. Sources → Add source → Upload document (choose category).
 2. Status `analysing` → `analysed`.
 3. Toast: "MATILDA found 5 possible Insights and 1 Knowledge Gap." → Review.
-4. User accepts 3, edits 1, rejects 1. Domain statuses and Overview update.
+4. User accepts 3, edits 1, rejects 1. The Insights list and Intelligence Brief reflect it.
 
 ### 8.2 Add a note after a customer meeting
 1. Add source → Add note: text, date, participants.
@@ -591,13 +553,13 @@ interface AgentRun {
 ### 8.3 Agent finds a change
 1. Agent run (monitor) finds a press release: new Chief Digital Officer appointed.
 2. Suggestion with `suggestionKind = 'update'` linked to existing Insight "CIO owns digital agenda".
-3. Overview shows it under *What changed* and *Review queue*, with plan impact on the Relationship Strategy.
+3. Insights' review queue shows it with a plan-impact note on the Relationship Strategy.
 4. User accepts: old Insight `superseded`, new Insight `validated`, PlanReference created.
 
 ### 8.4 Close a Knowledge Gap
-1. Knowledge Gaps → open Gap "Who owns the AI budget?"
+1. Insights → Knowledge Gaps (below the list) → open Gap "Who owns the AI budget?"
 2. "Answer with Insight" → choose existing or create new.
-3. Gap `answered`; domain status recomputed.
+3. Gap `answered`.
 
 ---
 
@@ -648,31 +610,29 @@ Account: **Nordic Horizon Group** (the same fictional canonical Account used thr
 - 2 PlanReferences to Account Plan (the existing Goal and Initiative).
 
 **Demo flow (must work end to end):**
-1. Open Nordic Horizon Group → Customer Intelligence → Overview: brief, domain table, what changed.
-2. Review queue: accept a suggested Insight about the data platform programme; see Technology & Digital Agenda move from Partial to Strong.
+1. Open Nordic Horizon Group → Customer Intelligence → Insights: Intelligence Brief shown above the tabs, review queue and Knowledge Gaps below the Insights list.
+2. Review queue: accept a suggested Insight about the data platform programme.
 3. Sources → Add note from a customer meeting → MATILDA suggests an Observation that answers "Who owns the platform decision?" → accept → Gap answered.
-4. Click "Run agent" → a new press release appears with an `update` suggestion about leadership → accept → old Insight superseded; plan impact shown.
-5. From an Insight, navigate to its Sources and excerpt; from Overview, open the affected Account Plan element.
+4. Click "Run agent" (top of Insights) → a new press release appears with an `update` suggestion about leadership → accept → old Insight superseded; plan impact shown.
+5. From an Insight, navigate to its Sources and excerpt; from the Account Plan's own change layer, open the affected element.
 
 ---
 
 ## 13. Acceptance criteria
 
-1. The four sub-pages exist and are reachable from the Account page.
+1. The three sub-pages exist and are reachable from the Account page, with the Intelligence Brief shown above the tabs on all of them.
 2. A user can add a document, URL or note in under 30 seconds.
 3. Adding a Source produces suggested Insights linked to that Source and excerpt.
 4. Suggestions can be accepted, edited, rejected; validated Insights record who and when.
 5. Every Insight shows type, confidence, importance, domain, Source count and freshness.
 6. A `fact` cannot be saved without a supporting Source.
 7. Superseding keeps history and links old and new Insight.
-8. Domain status is computed per section 4 and can be overridden with a reason.
-9. Knowledge Gaps can be created, assigned, answered by an Insight; high-importance Gaps without owner are flagged.
-10. Overview shows brief, domain table, what changed, review queue, top gaps and plan impact.
-11. Internal Sources are visibly marked.
-12. The demo flow in section 12 runs without errors.
+8. Knowledge Gaps can be created, assigned, answered by an Insight; high-importance Gaps without owner are flagged.
+9. Internal Sources are visibly marked.
+10. The demo flow in section 12 runs without errors.
 
 ---
 
 ## 14. North-star test
 
-> After five minutes in Customer Intelligence, a KAM should be able to say: **what we know about the customer, what has changed, how sure we are, what we don't know, and what it means for our plan**, and point to the evidence for each.
+> After five minutes in Customer Intelligence, a KAM should be able to say: **what we know about the customer, how sure we are, what we don't know, and what it means for our plan**, and point to the evidence for each.

@@ -1,7 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { Badge, Section, Tabs } from "@/components/ui";
 import { CI_TABS, DOMAINS, DOMAIN_LABEL } from "@/lib/customer-intelligence";
-import { acceptInsight, editAndAcceptInsight, rejectInsight } from "../actions";
+import {
+  acceptInsight,
+  editAndAcceptInsight,
+  rejectInsight,
+  runAgent,
+} from "../actions";
 
 const INFORMATION_TYPE_LABEL: Record<string, string> = {
   FACT: "Fact",
@@ -16,6 +21,27 @@ const STATUS_LABEL: Record<string, string> = {
   DISPUTED: "Disputed",
   SUPERSEDED: "Superseded",
   REJECTED: "Rejected",
+};
+
+const GAP_STATUS_LABEL: Record<string, string> = {
+  OPEN: "Open",
+  INVESTIGATING: "Investigating",
+  ANSWERED: "Answered",
+  CLOSED_UNANSWERABLE: "Closed (unanswerable)",
+};
+
+const GAP_IMPORTANCE_RANK: Record<string, number> = {
+  CRITICAL: 0,
+  HIGH: 1,
+  MEDIUM: 2,
+  LOW: 3,
+};
+
+const GAP_CREATION_TYPE_LABEL: Record<string, string> = {
+  HUMAN_MANUAL: "Added manually",
+  HUMAN_CONTEXTUAL: "Added in context",
+  MATILDA_SUGGESTED: "Suggested by MATILDA",
+  ACCOUNT_REVIEW: "From an Account Review",
 };
 
 // Plain <select>s in a GET <form> — filtering is just a URL search param
@@ -61,6 +87,7 @@ export default async function CustomerIntelligenceInsightsPage({
   const status = params.status ?? "";
   const importance = params.importance ?? "";
   const origin = params.origin ?? "";
+  const ranAgent = params.ranAgent;
 
   const account = await prisma.account.findFirst({
     include: {
@@ -74,6 +101,18 @@ export default async function CustomerIntelligenceInsightsPage({
         },
         include: { sourceLinks: { include: { source: true } } },
         orderBy: { observedAt: "desc" },
+      },
+      knowledgeGaps: {
+        include: {
+          relatedInsight: true,
+          answeredByInsight: true,
+          goalLinks: { include: { goal: true } },
+          initiativeLinks: { include: { initiative: true } },
+          relationshipLinks: { include: { relationship: true } },
+          opportunityLinks: { include: { opportunity: true } },
+          reviewLinks: { include: { review: true } },
+          actionLinks: { include: { action: true } },
+        },
       },
     },
   });
@@ -92,9 +131,35 @@ export default async function CustomerIntelligenceInsightsPage({
     insights: account.insights.filter((i) => i.domain === d),
   })).filter((group) => group.insights.length > 0);
 
+  const gaps = [...account.knowledgeGaps].sort(
+    (a, b) => GAP_IMPORTANCE_RANK[a.importance] - GAP_IMPORTANCE_RANK[b.importance],
+  );
+  const highImportanceGapsWithoutOwner = gaps.filter(
+    (g) =>
+      (g.importance === "HIGH" || g.importance === "CRITICAL") &&
+      !g.owner &&
+      (g.status === "OPEN" || g.status === "INVESTIGATING"),
+  );
+
   return (
     <div className="flex flex-col gap-6">
       <Tabs tabs={CI_TABS} active="/customer-intelligence/insights" />
+
+      <div className="flex items-center justify-between gap-3">
+        {ranAgent ? (
+          <p className="text-sm text-ink/80">{ranAgent}</p>
+        ) : (
+          <span />
+        )}
+        <form action={runAgent}>
+          <button
+            type="submit"
+            className="rounded border border-border px-3 py-1.5 text-sm font-medium "
+          >
+            Run agent
+          </button>
+        </form>
+      </div>
 
       <form className="flex flex-wrap gap-3" method="get">
         <FilterSelect
@@ -271,6 +336,77 @@ export default async function CustomerIntelligenceInsightsPage({
       {grouped.length === 0 && (
         <p className="text-sm text-ink/70">No Insights match these filters.</p>
       )}
+
+      {/* Knowledge Gaps: a view on the same underlying uncertainty as the
+          Insights above, so it lives here rather than as a separate page
+          (docs/customer-intelligence.md §5.1). */}
+      {highImportanceGapsWithoutOwner.length > 0 && (
+        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300">
+          {highImportanceGapsWithoutOwner.length} high-importance Knowledge
+          Gap(s) have no owner.
+        </div>
+      )}
+
+      <Section title={`${gaps.length} Knowledge Gaps`}>
+        <ul className="flex flex-col gap-3">
+          {gaps.map((gap) => {
+            const relatedTo = [
+              ...gap.goalLinks.map((l) => `Goal: ${l.goal.title}`),
+              ...gap.initiativeLinks.map(
+                (l) => `Initiative: ${l.initiative.title}`,
+              ),
+              ...gap.relationshipLinks.map(
+                (l) => `Relationship: ${l.relationship.contactName}`,
+              ),
+              ...gap.opportunityLinks.map(
+                (l) => `Opportunity: ${l.opportunity.title}`,
+              ),
+              ...gap.reviewLinks.map(
+                (l) => `Review: ${l.review.reviewDate.toLocaleDateString()}`,
+              ),
+              ...gap.actionLinks.map((l) => `Action: ${l.action.title}`),
+            ];
+            return (
+              <li key={gap.id} className="rounded-lg border border-border p-4 ">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge>{DOMAIN_LABEL[gap.domain]}</Badge>
+                  <Badge>{gap.importance}</Badge>
+                  <Badge>{GAP_STATUS_LABEL[gap.status]}</Badge>
+                  <Badge>{GAP_CREATION_TYPE_LABEL[gap.creationType]}</Badge>
+                  {gap.creationType === "MATILDA_SUGGESTED" &&
+                    !gap.accepted && <Badge>Awaiting acceptance</Badge>}
+                  {!gap.owner &&
+                    (gap.importance === "HIGH" ||
+                      gap.importance === "CRITICAL") && (
+                      <Badge>⚠ No owner</Badge>
+                    )}
+                </div>
+                <p className="mt-2 font-medium">{gap.question}</p>
+                {gap.whyItMatters && (
+                  <p className="mt-1 text-sm text-ink/80">{gap.whyItMatters}</p>
+                )}
+                <p className="mt-2 text-xs text-ink/70">
+                  {gap.owner ? `Owner: ${gap.owner}` : "No owner assigned"}
+                  {gap.targetDate &&
+                    ` · Due ${gap.targetDate.toLocaleDateString()}`}
+                  {gap.relatedInsight &&
+                    ` · About: ${gap.relatedInsight.title}`}
+                  {gap.answeredByInsight &&
+                    ` · Answered by: ${gap.answeredByInsight.title}`}
+                </p>
+                {relatedTo.length > 0 && (
+                  <p className="mt-1 text-xs text-ink/70">
+                    Related to: {relatedTo.join(", ")}
+                  </p>
+                )}
+              </li>
+            );
+          })}
+          {gaps.length === 0 && (
+            <p className="text-sm text-ink/70">No Knowledge Gaps.</p>
+          )}
+        </ul>
+      </Section>
     </div>
   );
 }
