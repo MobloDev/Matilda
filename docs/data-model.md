@@ -713,6 +713,7 @@ Represents a periodic decision event and its finalised output. Most displayed co
 | `generated_summary` | structured text/JSON | No | Regenerable preparation output |
 | `edited_summary` | structured text/JSON | No | Human-edited version |
 | `decisions` | structured list | No | Human-approved decisions |
+| `final_snapshot` | structured text/JSON | No | Evidence as shown at finalisation; written once, never updated |
 | `finalised_by` | user reference | No | Required when finalised |
 | `finalised_at` | datetime | No | Required when finalised |
 | common audit fields | — | Yes | As above |
@@ -721,6 +722,7 @@ Represents a periodic decision event and its finalised output. Most displayed co
 
 Until a dedicated Decision entity is justified, each decision item should contain:
 
+- decision option (prioritise, observe or stop);
 - decision text;
 - decision owner/approver;
 - decided at;
@@ -741,7 +743,14 @@ human takes a final action on it, whether that happens before or during the Revi
 - Generated summary is not a separate source of Account truth.
 - Finalising a Review requires a human actor.
 - Recommendations, Decisions, and Actions must remain distinct.
-- Review Actions are normal Action records linked through `review_id`.
+- Review Actions are normal Action records linked through `review_id`. They start as `planned`, because a human confirmed the owner and due date.
+- An open Review shows live data, and its period runs until today. Finalising fixes `review_period_end` and writes `final_snapshot`; from then on the Review shows the snapshot.
+- Finalising requires at least one Decision and sets the Account's `last_reviewed_at`.
+- Only one Review per Account is open at a time. The next one starts where the last one ended.
+- Regenerating replaces `generated_summary` only, never `edited_summary`.
+- An Insight counts as a change if it was observed, recorded or validated in the period.
+- Only `planned` and `in_progress` Actions can be overdue. A `proposed` Action is a suggestion nobody has committed to.
+- Opportunity history is not stored, so a Review shows current qualification, not how it changed.
 
 ## Assumption
 

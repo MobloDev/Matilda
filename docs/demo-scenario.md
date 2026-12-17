@@ -198,7 +198,7 @@ The customer is interested in exploring approaches, but scope, funding, and form
 
 #### Decision required
 
-> Should NOVA invest capacity in developing a clear perspective and proposing an exploratory workshop before a formal Opportunity exists?
+> Should NOVA invest capacity in developing a clear perspective and proposing an exploratory workshop before the Opportunity is qualified?
 
 ### Decision options
 

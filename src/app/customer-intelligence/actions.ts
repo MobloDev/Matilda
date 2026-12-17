@@ -14,6 +14,7 @@ function revalidateAccountPages() {
   revalidatePath("/customer-intelligence/insights");
   revalidatePath("/customer-intelligence/sources");
   revalidatePath("/customer-intelligence/technology");
+  revalidatePath("/account-review/[id]", "page");
 }
 
 // --- Run agent (mocked) ---

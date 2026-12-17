@@ -15,6 +15,7 @@ function revalidateAccountPages() {
   revalidatePath("/");
   revalidatePath("/account-plan");
   revalidatePath("/customer-intelligence/insights");
+  revalidatePath("/account-review/[id]", "page");
 }
 
 // Accepts a plan-impacting Insight by linking it to the Goal or Initiative

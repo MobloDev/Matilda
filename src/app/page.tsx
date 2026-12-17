@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Badge, Section } from "@/components/ui";
+import {
+  DECISION_OPTION_LABEL,
+  isOverdue,
+  narrativeOf,
+  parseDecisions,
+} from "@/lib/account-review";
 import { DOMAINS, DOMAIN_LABEL } from "@/lib/customer-intelligence";
 
 // Importance/priority enums are stored as plain strings in SQLite, so
@@ -35,13 +41,13 @@ export default async function AccountOverviewPage() {
         include: {
           initiatives: {
             include: {
-              actions: true,
               opportunities: { include: { qualifications: true } },
             },
           },
         },
       },
-      reviews: { orderBy: { reviewDate: "desc" }, take: 1 },
+      actions: { orderBy: { dueDate: "asc" } },
+      reviews: { orderBy: { reviewPeriodEnd: "desc" } },
     },
   });
 
@@ -72,28 +78,27 @@ export default async function AccountOverviewPage() {
     count: account.knowledgeGaps.filter((g) => g.domain === domain).length,
   })).filter((row) => row.count > 0);
 
-  const allActions = account.goals.flatMap((goal) =>
-    goal.initiatives.flatMap((initiative) => initiative.actions),
-  );
-  const openActions = allActions.filter(
+  const openActions = account.actions.filter(
     (action) => action.status !== "COMPLETED" && action.status !== "CANCELLED",
   );
   const now = new Date();
-  const overdueActions = openActions.filter(
-    (action) => action.dueDate && action.dueDate < now,
-  );
+  const overdueActions = openActions.filter((action) => isOverdue(action, now));
 
   const opportunities = account.goals.flatMap((goal) =>
     goal.initiatives.flatMap((initiative) => initiative.opportunities),
   );
 
-  const latestReview = account.reviews[0];
-  const reviewSummary = latestReview?.generatedSummary
-    ? (JSON.parse(latestReview.generatedSummary) as {
-        whatChanged?: string;
-        decisionRequired?: string;
-      })
-    : null;
+  // A question is only open while its Review is in progress and undecided.
+  // After that, the Decision itself is what the team needs to see.
+  const undecidedReview = account.reviews.find(
+    (r) => r.status === "IN_REVIEW" && parseDecisions(r.decisions).length === 0,
+  );
+  const openQuestion = undecidedReview ? narrativeOf(undecidedReview) : null;
+  const latestDecision = account.reviews
+    .flatMap((r) =>
+      parseDecisions(r.decisions).map((d) => ({ ...d, reviewId: r.id })),
+    )
+    .sort((a, b) => b.decidedAt.localeCompare(a.decidedAt))[0];
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-6 py-12 sm:px-10">
@@ -109,7 +114,7 @@ export default async function AccountOverviewPage() {
           <Badge>Account Manager: {account.accountManager}</Badge>
           {account.strategicStatus && <Badge>{account.strategicStatus}</Badge>}
         </div>
-        <div className="mt-1 flex gap-4">
+        <div className="mt-1 flex flex-wrap gap-4">
           <Link
             href="/account-plan"
             className="text-sm font-medium text-brand-ink hover:underline"
@@ -122,18 +127,50 @@ export default async function AccountOverviewPage() {
           >
             View Customer Intelligence →
           </Link>
+          <Link
+            href="/account-review"
+            className="text-sm font-medium text-brand-ink hover:underline"
+          >
+            View Account Review →
+          </Link>
         </div>
       </header>
 
-      {reviewSummary?.decisionRequired && (
+      {undecidedReview && openQuestion && (
         <Section title="Decision required">
           <div className="rounded-lg border border-border p-4 ">
-            <p className="font-medium">{reviewSummary.decisionRequired}</p>
-            {reviewSummary.whatChanged && (
-              <p className="mt-2 text-sm text-ink/80">
-                What changed: {reviewSummary.whatChanged}
-              </p>
-            )}
+            <p className="font-medium">{openQuestion.decisionRequired}</p>
+            <p className="mt-2 text-sm text-ink/80">
+              What changed: {openQuestion.whatChanged}
+            </p>
+            <Link
+              href={`/account-review/${undecidedReview.id}`}
+              className="mt-3 inline-block text-sm font-medium text-brand-ink hover:underline"
+            >
+              Decide in Account Review →
+            </Link>
+          </div>
+        </Section>
+      )}
+
+      {latestDecision && (
+        <Section title="Latest Decision">
+          <div className="rounded-lg border border-brand-ink p-4">
+            <p className="text-xs font-medium text-brand-ink">
+              Human Decision: {DECISION_OPTION_LABEL[latestDecision.option]}
+            </p>
+            <p className="mt-1 font-medium">{latestDecision.text}</p>
+            <p className="mt-2 text-sm text-ink/80">
+              Approved by {latestDecision.approver} on{" "}
+              {new Date(latestDecision.decidedAt).toLocaleDateString()} ·{" "}
+              {latestDecision.actionIds.length} resulting Action(s)
+            </p>
+            <Link
+              href={`/account-review/${latestDecision.reviewId}`}
+              className="mt-3 inline-block text-sm font-medium text-brand-ink hover:underline"
+            >
+              Open Account Review →
+            </Link>
           </div>
         </Section>
       )}
@@ -223,9 +260,7 @@ export default async function AccountOverviewPage() {
             >
               <span>{action.title}</span>
               <div className="flex items-center gap-2">
-                {action.dueDate && action.dueDate < now && (
-                  <Badge>Overdue</Badge>
-                )}
+                {isOverdue(action, now) && <Badge>Overdue</Badge>}
                 <Badge>{action.status.replace("_", " ")}</Badge>
               </div>
             </li>

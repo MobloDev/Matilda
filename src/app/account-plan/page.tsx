@@ -239,6 +239,12 @@ export default async function AccountPlanPage({
         >
           View Customer Intelligence →
         </Link>
+        <Link
+          href="/account-review"
+          className="text-sm font-medium text-brand-ink hover:underline"
+        >
+          View Account Review →
+        </Link>
       </header>
 
       {/* 1. Our Ambition — account-plan.md §4 */}

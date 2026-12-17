@@ -13,6 +13,7 @@ import { prisma } from "@/lib/prisma";
 function revalidateAccountPlan() {
   revalidatePath("/");
   revalidatePath("/account-plan");
+  revalidatePath("/account-review/[id]", "page");
 }
 
 function dateOrNull(value: FormDataEntryValue | null): Date | null {

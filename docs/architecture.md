@@ -149,7 +149,7 @@ Structured domain data is authoritative.
 - Opportunity qualification derives from evidence and explicit gaps.
 - Assistant responses are transient unless a human chooses to create or change a domain record.
 
-Do not store a second independent copy of the Account Plan or Review content merely to render a screen.
+Do not store a second independent copy of the Account Plan or Review content merely to render a screen. The one exception is the snapshot written when an Account Review is finalised: it is a historical record of what the team knew when it decided, not a source of current truth.
 
 ## AI architecture
 

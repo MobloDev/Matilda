@@ -768,6 +768,9 @@ model AccountReview {
   generatedSummary  String? // JSON-encoded structured summary
   editedSummary     String? // JSON-encoded human-edited version
   decisions         String? // JSON-encoded list of decision items (data-model.md "Decision structure within a Review")
+  // JSON-encoded evidence, written once at finalisation. Until then the page
+  // reads live data; afterwards it shows what the team knew when it decided.
+  finalSnapshot     String?
   finalisedBy       String?
   finalisedAt       DateTime?
 

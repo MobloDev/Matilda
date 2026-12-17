@@ -7,6 +7,7 @@
 // behind it.
 
 import { PrismaClient } from "@prisma/client";
+import type { ReviewSummary } from "../src/lib/account-review";
 
 const prisma = new PrismaClient();
 
@@ -188,6 +189,8 @@ async function main() {
   });
 
   // --- Insights ---
+  // createdAt is set explicitly because Account Review uses it to decide what
+  // is new. Otherwise every Insight would look new on the day of seeding.
 
   const fragmentationInsight = await prisma.insight.create({
     data: {
@@ -201,6 +204,7 @@ async function main() {
       importance: "MEDIUM",
       confidence: "MEDIUM",
       observedAt: new Date("2026-06-10"),
+      createdAt: new Date("2026-06-10"),
       validatedAt: new Date("2026-06-12"),
       validatedBy: "Astrid Lindqvist",
       createdBy: "Astrid Lindqvist",
@@ -219,6 +223,7 @@ async function main() {
       importance: "HIGH",
       confidence: "HIGH",
       observedAt: new Date("2026-09-01"),
+      createdAt: new Date("2026-09-01"),
       validatedAt: new Date("2026-09-05"),
       validatedBy: "Astrid Lindqvist",
       createdBy: "Astrid Lindqvist",
@@ -237,6 +242,7 @@ async function main() {
       importance: "HIGH",
       confidence: "MEDIUM",
       observedAt: new Date("2026-11-18"),
+      createdAt: new Date("2026-11-18"),
       createdBy: "Maya Olsen",
     },
   });
@@ -255,6 +261,7 @@ async function main() {
       importance: "HIGH",
       confidence: "MEDIUM",
       observedAt: new Date("2026-11-20"),
+      createdAt: new Date("2026-11-25"),
       originType: "MATILDA_SUGGESTION",
       aiGenerated: true,
       suggestionKind: "NEW",
@@ -711,14 +718,20 @@ async function main() {
           "A possible group-wide data platform initiative has been identified and the underlying problem has been confirmed.",
         whatWeLearned:
           "The customer is interested in exploring approaches, but scope, funding, and formal ownership remain unclear.",
-        risks: [
-          "An existing global technology partner may establish position early.",
-          "NOVA's relationship remains mainly technical.",
-          "Investment could be premature without clearer sponsorship.",
-        ],
         decisionRequired:
-          "Should NOVA invest capacity in developing a clear perspective and proposing an exploratory workshop before a formal Opportunity exists?",
-      }),
+          "Should NOVA invest capacity in developing a clear perspective and proposing an exploratory workshop before the Opportunity is qualified?",
+        recommendation: {
+          option: "PRIORITISE",
+          what: "Consider a focused exploratory workshop, conditional on validating the decision owner and the customer's process.",
+          why: "The customer need and a technical sponsor are confirmed, but investing further without a decision owner or funding path would be premature.",
+        },
+        suggestedActions: [
+          "Prepare a one-page workshop proposition",
+          "Confirm customer participants and decision owner",
+          "Identify a NOVA workshop lead",
+          "Agree a target date for the workshop",
+        ],
+      } satisfies ReviewSummary),
     },
   });
 

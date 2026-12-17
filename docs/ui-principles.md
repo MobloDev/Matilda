@@ -298,6 +298,10 @@ A two-column desktop layout may work well:
 
 On small screens, place decision topics immediately after their supporting evidence.
 
+### Opportunity changes
+
+The prototype keeps no Opportunity history. Show current qualification and say so, rather than implying a change MATILDA did not record.
+
 ### Finalisation
 
 Humans can inspect, challenge, edit, decide, and approve. The final action should clearly state that finalisation records human Decisions and may create Actions.
